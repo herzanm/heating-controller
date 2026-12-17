@@ -13,9 +13,9 @@ struct SystemState
     bool demand2NP = false;
 
     // Outputs
-    bool boilerRelay = false;
-    bool pump1Relay = false;
-    bool pump2Relay = false;
+    bool boilerRelayRequested = false;
+    bool pump1RelayRequested = false;
+    bool pump2RelayRequested = false;
 
     // Slave
     bool slaveConnected = false;

@@ -25,9 +25,10 @@ Tasks:
 - [x] Create SystemConfig model
 - [x] Create SystemMode definitions
 - [x] Create pin definitions
-- [ ] Implement Relay class
+- [ ] Complete Relay class implementation
 - [ ] Implement relay feedback monitoring
 - [ ] Create hardware tests
+- [ ] Define requested/actual relay state behavior
 
 ---
 
@@ -47,6 +48,7 @@ Tasks:
 - [ ] Manual mode timeout
 - [ ] Fault detection
 - [ ] Runtime diagnostics
+- [ ] Boiler and pump fail-safe startup/shutdown logic
 
 Result:
 
@@ -93,6 +95,7 @@ Tasks:
 - [ ] Circuit control
 - [ ] Circuit diagnostics
 - [ ] Connection watchdog
+- [ ] ESP-NOW heartbeat and stale-state timeout
 
 Result:
 
@@ -111,6 +114,7 @@ Tasks:
 - [ ] Relay diagnostics
 - [ ] Pump diagnostics
 - [ ] Communication diagnostics
+- [ ] Slave-loss and watchdog diagnostics
 - [ ] Event logging
 - [ ] Fault history
 - [ ] System health monitoring
@@ -136,6 +140,13 @@ Tasks:
 - [ ] Manual control page
 - [ ] Settings page
 - [ ] Status API
+
+Web security requirements:
+
+- Authentication enabled by default
+- No unauthenticated heating or relay control
+- Configuration validation and safe defaults
+- Protection against replay and cross-site control
 
 Result:
 
@@ -175,3 +186,22 @@ Future possibilities:
 - Home Assistant integration
 - Push notifications
 - Multi-user administration
+
+---
+
+# Testing Requirements
+
+The following tests must be added before heating hardware operation:
+
+- Demand 1NP to boiler and pump 1 logic
+- Demand 2NP to boiler and pump 2 logic
+- Boiler OFF when neither floor requests heating
+- Relay requested state versus actual feedback mismatch
+- Relay active-high and active-low behavior
+- Relay feedback debounce
+- Slave startup in all-relays-OFF state
+- Slave-loss and stale-status timeout
+- Invalid ESP-NOW packets
+- Manual mode expiry
+- Watchdog and brownout startup behavior
+- PlatformIO build for both MASTER and SLAVE environments

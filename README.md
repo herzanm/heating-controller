@@ -179,17 +179,21 @@ Completed:
 - Project architecture
 - PlatformIO setup
 - GitHub repository
-- MASTER initialization
-- SLAVE initialization
+- MASTER project scaffolding
+- SLAVE project scaffolding
 - Core models
-- Relay abstraction design
+- Pin configuration
+- Initial Relay abstraction
+- Initial System models
 
 Planned:
 
-- HeatingController
+- HeatingController and demand monitoring
+- Boiler and pump control logic
+- Relay feedback monitoring
+- Slave ESP-NOW integration
 - OLED GUI
 - Menu navigation
-- ESP-NOW protocol
 - Manual control mode
 - Relay diagnostic system
 - Web interface

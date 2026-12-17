@@ -21,7 +21,16 @@ Keep a Changelog
 - SystemConfig model
 - SystemMode definitions
 - Pin configuration
-- Initial Relay abstraction
+- Initial Relay abstraction (implementation and feedback behavior pending verification)
+
+## Changed
+
+- Updated project documentation to distinguish implemented scaffolding from completed heating control behavior.
+- Clarified relay requested/actual state, communication safety and test requirements.
+
+## Removed
+
+- No runtime functionality has been removed.
 
 ---
 

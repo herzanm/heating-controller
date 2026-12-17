@@ -203,7 +203,7 @@ Every relay contains:
 - control output
 - feedback input
 
-Future fault detection should compare:
+Fault detection must compare:
 
 ```cpp
 requested state
@@ -222,6 +222,83 @@ Requested = ON
 Actual = OFF
 
 → relay fault
+
+## Relay State Model
+
+Each relay must keep two independent values:
+
+- `requestedState`: the state requested by MASTER
+- `actualState`: the measured relay feedback state
+
+The relay abstraction must define feedback polarity explicitly. Firmware must compare the
+requested state with the actual state rather than treating a HIGH or LOW feedback value as
+an error by itself.
+
+Feedback should be debounced before a mismatch produces a fault. The implementation must
+account for relay switching delay and must not generate a fault during the normal transition
+between states.
+
+---
+
+# Startup and Communication Safety
+
+Heating outputs must have a defined and fail-safe state during startup, reset, brownout,
+watchdog recovery and loss of communication.
+
+The initial target state for boiler and pump relays must be OFF. The SLAVE must also keep
+all circuit relays OFF until it receives a valid command from MASTER.
+
+On loss of ESP-NOW communication, MASTER must stop heating outputs or enter another
+documented, conservative state. MASTER must not continue indefinitely with stale slave
+circuit state.
+
+If relay feedback is unavailable or invalid, the affected relay must be considered faulty.
+Fault handling must prevent the system from reporting the relay as ON when it cannot verify
+its actual state.
+
+---
+
+# Boiler and Pump Sequencing
+
+Boiler and pump changes must follow a single, documented sequence:
+
+1. Activate the required circulation pump.
+2. Activate the boiler.
+3. On shutdown, deactivate the boiler.
+4. Then apply any configured pump post-run time.
+
+Minimum boiler ON and OFF times must be implemented consistently or clearly marked as
+not implemented. Pump post-run behavior must be explicitly configured before use.
+
+In AUTO mode, thermostat or KL08 demand must remain the source of truth. In MANUAL mode,
+manual operation must expire after `14400` seconds and return to a documented fail-safe
+AUTO behavior.
+
+---
+
+# ESP-NOW Protocol
+
+ESP-NOW communication is local-only and must not be required for the basic heating logic
+to remain structurally independent of WiFi or Internet availability.
+
+The protocol must document:
+
+- packet format and schema version
+- MASTER-to-SLAVE relay command packets
+- SLAVE-to-MASTER status and relay feedback packets
+- heartbeat interval
+- peer discovery and peer registration
+- stale-data timeout
+- packet validation
+- retransmission or acknowledgement responsibility
+- behavior on invalid, duplicate or outdated packets
+
+MASTER must track the last valid status time from each slave. A slave whose status is stale
+must be marked disconnected and all dependent circuit outputs must enter the fail-safe
+state.
+
+The first implementation should use one MASTER and one SLAVE peer. Multiple slave units
+may be supported later without changing MASTER heating decisions.
 
 ---
 
@@ -337,7 +414,12 @@ Examples:
 
 - demand states
 - relay states
+- relay requested states
+- relay actual states
+- relay fault states
 - connection status
+- slave last-seen time
+- manual mode expiry time
 - uptime
 
 SystemState must never contain configuration.
@@ -356,6 +438,10 @@ Examples:
 - future user settings
 
 SystemConfig must never contain runtime state.
+
+Persistent configuration values must be validated on startup. Invalid or missing values
+must use documented defaults. Runtime state such as mode expiry, demand, feedback,
+connectivity and fault history must never be stored in SystemConfig.
 
 ---
 
