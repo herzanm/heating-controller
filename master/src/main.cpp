@@ -5,9 +5,11 @@
 #include "HeatingController.h"
 #include "Relay.h"
 #include "LED.h"
+#include "Buttons.h"
 
 HeatingController heatingController;
 SystemState systemState;
+Buttons buttons;
 Relay boilerRelay(Pins::BoilerRelay, Pins::BoilerRelayError);
 Relay pump1Relay(Pins::Pump1Relay, Pins::Pump1RelayError);
 Relay pump2Relay(Pins::Pump2Relay, Pins::Pump2RelayError);
@@ -81,6 +83,7 @@ void setup()
   boilerOnLED.Initialize();
   boilerOffLED.Initialize();
   errorLED.Initialize();
+  buttons.Initialize();
 }
 
 void loop()
@@ -89,4 +92,25 @@ void loop()
   heatingController.UpdateState(systemState);
   UpdateOutputs();
   UpdateLEDs();
+
+  buttons.Update();
+
+  const Button pressed = buttons.ConsumePressed();
+  switch (pressed)
+  {
+  case Button::Up:
+    Serial.println("UP");
+    break;
+  case Button::Down:
+    Serial.println("DOWN");
+    break;
+  case Button::Ok:
+    Serial.println("OK");
+    break;
+  case Button::Back:
+    Serial.println("BACK");
+    break;
+  case Button::None:
+    break;
+  }
 }
