@@ -1,5 +1,7 @@
 #pragma once
 
+#include "SystemModes.h"
+
 struct CircuitState
 {
     bool requestedHeating = false;
@@ -26,6 +28,7 @@ struct SystemState
     CircuitState circuitBathroom;
 
     // System
+    SystemMode mode = SystemMode::Auto;
     bool wifiConnected = false;
 
     unsigned long uptimeSeconds = 0;

@@ -6,24 +6,26 @@
 #include "Relay.h"
 #include "LED.h"
 #include "Buttons.h"
+#include "Display.h"
 
 HeatingController heatingController;
 SystemState systemState;
 Buttons buttons;
+Display display;
 Relay boilerRelay(Pins::BoilerRelay, Pins::BoilerRelayError);
 Relay pump1Relay(Pins::Pump1Relay, Pins::Pump1RelayError);
 Relay pump2Relay(Pins::Pump2Relay, Pins::Pump2RelayError);
 LED boilerOnLED(Pins::BoilerRunningLED);
 LED boilerOffLED(Pins::BoilerIdleLED);
 LED errorLED(Pins::ErrorLED);
+unsigned long lastDisplayUpdate = 0;
+
+constexpr unsigned long DisplayRefreshIntervalMs = 200;
 
 void InitializePins()
 {
   pinMode(Pins::Demand1NP, INPUT);
   pinMode(Pins::Demand2NP, INPUT);
-
-  pinMode(Pins::DisplaySCL, OUTPUT);
-  pinMode(Pins::DisplaySDA, OUTPUT);
 }
 
 void ReadInputs()
@@ -84,6 +86,7 @@ void setup()
   boilerOffLED.Initialize();
   errorLED.Initialize();
   buttons.Initialize();
+  display.Initialize();
 }
 
 void loop()
@@ -112,5 +115,12 @@ void loop()
     break;
   case Button::None:
     break;
+  }
+
+  const unsigned long now = millis();
+  if (now - lastDisplayUpdate >= DisplayRefreshIntervalMs)
+  {
+    lastDisplayUpdate = now;
+    display.DrawHomeScreen(systemState);
   }
 }

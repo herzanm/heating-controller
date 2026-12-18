@@ -450,16 +450,18 @@ connectivity and fault history must never be stored in SystemConfig.
 ## Home Screen
 
 ```text
-11:25
-
-AUTO
-WiFi     OK
-SLAVE    OK
-
-KOTEL    ON
-1NP      ON
-2NP      OFF
+AUTO       --:--       WiFi icon  Slave icon
+--------------------------------------------
+1NP        ON/OFF
+2NP        ON/OFF
+BOILER     ON/OFF
+PUMP1      ON/OFF
+PUMP2      ON/OFF
 ```
+
+The time remains `--:--` until a real clock source is available. The connection icons
+are crossed out while WiFi or the SLAVE is disconnected. Boiler and pump values show
+requested states, not verified relay feedback.
 
 ---
 
