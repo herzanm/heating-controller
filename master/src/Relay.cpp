@@ -7,10 +7,10 @@ Relay::Relay(uint8_t relayPin, uint8_t errorPin)
 
 void Relay::Initialize() const
 {
-    pinMode(relayPin, OUTPUT);
-    pinMode(errorPin, INPUT);
     digitalWrite(relayPin, LOW);
     digitalWrite(errorPin, LOW);
+    pinMode(relayPin, OUTPUT);
+    pinMode(errorPin, INPUT);
 }
 
 void Relay::TurnOn() const

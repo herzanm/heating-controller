@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 // Relay class controls a relay device using a specified pin and monitors its error state via an error pin.
 // Usage: Instantiate with the relay control pin and error pin, then use TurnOn/TurnOff to control the relay.
 class Relay

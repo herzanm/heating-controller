@@ -4,18 +4,19 @@
 #include "models/SystemState.h"
 #include "HeatingController.h"
 #include "Relay.h"
+#include "LED.h"
 
 HeatingController heatingController;
 SystemState systemState;
 Relay boilerRelay(Pins::BoilerRelay, Pins::BoilerRelayError);
 Relay pump1Relay(Pins::Pump1Relay, Pins::Pump1RelayError);
 Relay pump2Relay(Pins::Pump2Relay, Pins::Pump2RelayError);
+LED boilerOnLED(Pins::BoilerRunningLED);
+LED boilerOffLED(Pins::BoilerIdleLED);
+LED errorLED(Pins::ErrorLED);
 
 void InitializePins()
 {
-  pinMode(Pins::BoilerIdleLED, OUTPUT);
-  pinMode(Pins::BoilerRunningLED, OUTPUT);
-
   pinMode(Pins::Demand1NP, INPUT);
   pinMode(Pins::Demand2NP, INPUT);
 
@@ -60,6 +61,16 @@ void UpdateOutputs()
   }
 }
 
+void UpdateLEDs()
+{
+  // Boiler LEDs indicate the requested state, not verified relay feedback.
+  boilerOnLED.SetState(systemState.boilerRelayRequested);
+  boilerOffLED.SetState(!systemState.boilerRelayRequested);
+
+  // Fault detection is not implemented; an OFF error LED does not mean fault-free.
+  errorLED.TurnOff();
+}
+
 void setup()
 {
   InitializePins();
@@ -67,6 +78,9 @@ void setup()
   boilerRelay.Initialize();
   pump1Relay.Initialize();
   pump2Relay.Initialize();
+  boilerOnLED.Initialize();
+  boilerOffLED.Initialize();
+  errorLED.Initialize();
 }
 
 void loop()
@@ -74,4 +88,5 @@ void loop()
   ReadInputs();
   heatingController.UpdateState(systemState);
   UpdateOutputs();
+  UpdateLEDs();
 }

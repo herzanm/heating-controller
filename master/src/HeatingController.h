@@ -9,7 +9,6 @@
 class HeatingController
 {
 public:
-    void InitializePins();
     void UpdateState(SystemState& systemState);
 };
 
