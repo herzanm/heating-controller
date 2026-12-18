@@ -140,57 +140,43 @@ boiler = false;
 
 ---
 
-# System Modes
+# Per-Floor System Modes
+
+Each floor has its own operating mode in `SystemState`:
+
+```cpp
+SystemMode mode1NP = SystemMode::Auto;
+SystemMode mode2NP = SystemMode::Auto;
+```
+
+Both modes start in AUTO after every reboot. Manual mode is not implemented yet.
 
 ## AUTO
 
-Default operating mode.
+The corresponding physical thermostat demand controls the floor.
 
-Heating is controlled exclusively by actual thermostats.
+## MANUAL (planned)
 
-MASTER:
+The user will control that floor's demand independently of its thermostat. When
+entering MANUAL, the current physical demand will seed the manual demand state; the
+user can then turn that demand ON or OFF. Returning to AUTO restores physical
+thermostat control. These manual demand states and transitions are not implemented.
 
-- monitors inputs
-- controls outputs
-
-MASTER does not override thermostat decisions.
-
----
-
-## MANUAL
-
-Manual service mode.
-
-User may control:
-
-- boiler
-- pump 1
-- pump 2
-- individual 2NP circuits
-
-Purpose:
-
-- testing
-- maintenance
-- diagnostics
+2NP manual control will be implemented later with SLAVE integration. Neither floor's
+mode may directly control the shared boiler or pump relays; HeatingController remains
+responsible for deriving outputs.
 
 ---
 
 # Manual Mode Timeout
 
-Manual mode automatically expires.
-
-Current timeout:
+Each floor will have an independent manual-mode timeout. The configured timeout is:
 
 ```cpp
 14400 seconds
 ```
 
-(4 hours)
-
-Reason:
-
-Prevent accidental long-term manual heating.
+(4 hours). Timeout tracking and expiration behavior are not implemented yet.
 
 ---
 
@@ -270,9 +256,9 @@ Boiler and pump changes must follow a single, documented sequence:
 Minimum boiler ON and OFF times must be implemented consistently or clearly marked as
 not implemented. Pump post-run behavior must be explicitly configured before use.
 
-In AUTO mode, thermostat or KL08 demand must remain the source of truth. In MANUAL mode,
-manual operation must expire after `14400` seconds and return to a documented fail-safe
-AUTO behavior.
+In each floor's AUTO mode, its physical thermostat or KL08 demand remains the source of
+truth. Each floor's MANUAL demand must expire independently after `14400` seconds and
+return that floor to AUTO behavior.
 
 ---
 
@@ -418,6 +404,7 @@ Examples:
 - relay actual states
 - relay fault states
 - connection status
+- independent `mode1NP` and `mode2NP` operating modes
 - slave last-seen time
 - manual mode expiry time
 - uptime
@@ -450,7 +437,7 @@ connectivity and fault history must never be stored in SystemConfig.
 ## Home Screen
 
 ```text
-AUTO       --:--       WiFi icon  Slave icon
+AUT|AUT    --:--       WiFi icon  Slave icon
 --------------------------------------------
 1NP        ON/OFF
 2NP        ON/OFF
@@ -462,6 +449,8 @@ PUMP2      ON/OFF
 The time remains `--:--` until a real clock source is available. The connection icons
 are crossed out while WiFi or the SLAVE is disconnected. Boiler and pump values show
 requested states, not verified relay feedback.
+
+The status mode text shows the independent 1NP and 2NP modes in that order.
 
 ---
 

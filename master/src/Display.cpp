@@ -85,8 +85,10 @@ void Display::DrawHomeScreen(const SystemState& state, const char* timeText)
 
     const unsigned long nowMs = millis();
     const bool firstFrame = !hasRenderedFrame;
-    const bool modeChanged =
-        firstFrame || state.mode != lastDisplayedState.mode;
+    const bool mode1NPChanged =
+        firstFrame || state.mode1NP != lastDisplayedState.mode1NP;
+    const bool mode2NPChanged =
+        firstFrame || state.mode2NP != lastDisplayedState.mode2NP;
     const bool demand1NPChanged =
         firstFrame || state.demand1NP != lastDisplayedState.demand1NP;
     const bool demand2NPChanged =
@@ -104,8 +106,8 @@ void Display::DrawHomeScreen(const SystemState& state, const char* timeText)
     const bool timeChanged =
         firstFrame || std::strcmp(formattedTime, lastDisplayedTime) != 0;
     const bool displayedStateChanged =
-        modeChanged || demand1NPChanged || demand2NPChanged || boilerChanged ||
-        pump1Changed || pump2Changed || wifiChanged || slaveChanged;
+        mode1NPChanged || mode2NPChanged || demand1NPChanged || demand2NPChanged ||
+        boilerChanged || pump1Changed || pump2Changed || wifiChanged || slaveChanged;
 
     if (hasRenderedFrame)
     {
@@ -151,9 +153,13 @@ void Display::DrawHomeScreen(const SystemState& state, const char* timeText)
     }
     else
     {
-        if (modeChanged)
+        if (mode1NPChanged)
         {
-            Serial.print(" mode");
+            Serial.print(" mode1NP");
+        }
+        if (mode2NPChanged)
+        {
+            Serial.print(" mode2NP");
         }
         if (demand1NPChanged)
         {
@@ -277,9 +283,38 @@ void Display::DrawStatusBar(const SystemState& state, const char* timeText)
 {
     u8g2.setFont(u8g2_font_5x7_tf);
 
-    const char* modeText = state.mode == SystemMode::Manual ? "MANUAL" : "AUTO";
+    const char* mode1NPText = state.mode1NP == SystemMode::Manual ? "MAN" : "AUT";
+    const char* mode2NPText = state.mode2NP == SystemMode::Manual ? "MAN" : "AUT";
+    char modeText[8];
+    std::snprintf(modeText, sizeof(modeText), "%s|%s", mode1NPText, mode2NPText);
+
+    static const char* const modeCombinations[] = {
+        "AUT|AUT",
+        "AUT|MAN",
+        "MAN|AUT",
+        "MAN|MAN"
+    };
+    constexpr uint16_t ClockGap = 4;
+    uint16_t widestModeWidth = 0;
+    for (const char* combination : modeCombinations)
+    {
+        const uint16_t width = u8g2.getStrWidth(combination);
+        if (width > widestModeWidth)
+        {
+            widestModeWidth = width;
+        }
+    }
+
+    const uint16_t timeWidth = u8g2.getStrWidth(timeText);
+    const uint16_t clockRegionStart = widestModeWidth + ClockGap;
+    const uint16_t clockRegionEnd = WifiIconX - ClockGap;
+    const uint16_t clockRegionWidth = clockRegionEnd - clockRegionStart;
+    const uint16_t clockX = clockRegionWidth >= timeWidth
+                                ? clockRegionStart + (clockRegionWidth - timeWidth) / 2
+                                : clockRegionStart;
+
     u8g2.drawStr(0, 9, modeText);
-    u8g2.drawStr(45, 9, timeText);
+    u8g2.drawStr(clockX, 9, timeText);
 
     DrawWifiIcon(state.wifiConnected);
     DrawSlaveIcon(state.slaveConnected);
@@ -382,7 +417,8 @@ void Display::DrawSlaveIcon(bool connected)
 
 bool Display::IsStateUnchanged(const SystemState& state) const
 {
-    return state.mode == lastDisplayedState.mode &&
+    return state.mode1NP == lastDisplayedState.mode1NP &&
+           state.mode2NP == lastDisplayedState.mode2NP &&
            state.demand1NP == lastDisplayedState.demand1NP &&
            state.demand2NP == lastDisplayedState.demand2NP &&
            state.boilerRelayRequested == lastDisplayedState.boilerRelayRequested &&

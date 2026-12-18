@@ -28,7 +28,8 @@ struct SystemState
     CircuitState circuitBathroom;
 
     // System
-    SystemMode mode = SystemMode::Auto;
+    SystemMode mode1NP = SystemMode::Auto;
+    SystemMode mode2NP = SystemMode::Auto;
     bool wifiConnected = false;
 
     unsigned long uptimeSeconds = 0;
