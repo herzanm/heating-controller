@@ -468,9 +468,9 @@ requested states, not verified relay feedback.
 ## Main Menu
 
 ```text
-> STATUS
-  MANUAL
-  SETTINGS
+> MANUAL CONTROL
+  DIAGNOSTICS
+  ABOUT
 ```
 
 ---
@@ -478,15 +478,19 @@ requested states, not verified relay feedback.
 ## Manual Menu
 
 ```text
-Boiler
-Pump 1
-Pump 2
+> 1NP DEMAND
+  2NP CIRCUITS
 
-Circuit 1
-Circuit 2
-Circuit 3
-Circuit 4
+2NP CIRCUITS:
+  BEDROOM
+  BATHROOM
+  KIDS ROOM
+  OFFICE
 ```
+
+DIAGNOSTICS contains ACTIVE ERRORS and ERROR HISTORY. ABOUT contains FIRMWARE VERSION,
+UPTIME and HARDWARE INFO. Manual controls and diagnostic screens are placeholders until
+their respective application logic is implemented.
 
 ---
 

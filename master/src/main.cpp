@@ -7,11 +7,13 @@
 #include "LED.h"
 #include "Buttons.h"
 #include "Display.h"
+#include "MenuController.h"
 
 HeatingController heatingController;
 SystemState systemState;
 Buttons buttons;
 Display display;
+MenuController menuController;
 Relay boilerRelay(Pins::BoilerRelay, Pins::BoilerRelayError);
 Relay pump1Relay(Pins::Pump1Relay, Pins::Pump1RelayError);
 Relay pump2Relay(Pins::Pump2Relay, Pins::Pump2RelayError);
@@ -86,6 +88,7 @@ void setup()
   boilerOffLED.Initialize();
   errorLED.Initialize();
   buttons.Initialize();
+  menuController.Initialize();
   display.Initialize();
 }
 
@@ -117,10 +120,21 @@ void loop()
     break;
   }
 
+  menuController.HandleButton(pressed);
+
   const unsigned long now = millis();
   if (now - lastDisplayUpdate >= DisplayRefreshIntervalMs)
   {
     lastDisplayUpdate = now;
-    display.DrawHomeScreen(systemState);
+    if (menuController.IsHome())
+    {
+      display.DrawHomeScreen(systemState);
+    }
+    else
+    {
+      const MenuViewModel viewModel =
+          menuController.GetViewModel(millis() / 1000UL);
+      display.DrawMenu(systemState, viewModel);
+    }
   }
 }

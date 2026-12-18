@@ -1,10 +1,12 @@
 #include "Display.h"
 
 #include <Arduino.h>
+#include <cstdio>
 #include <cstring>
 #include <Wire.h>
 
 #include "config/Pins.h"
+#include "MenuController.h"
 
 #ifndef DISPLAY_REFRESH_DIAGNOSTICS
 #define DISPLAY_REFRESH_DIAGNOSTICS 0
@@ -107,7 +109,7 @@ void Display::DrawHomeScreen(const SystemState& state, const char* timeText)
 
     if (hasRenderedFrame)
     {
-        if (!displayedStateChanged && !timeChanged)
+        if (!lastFrameWasMenu && !displayedStateChanged && !timeChanged)
         {
             return;
         }
@@ -136,6 +138,7 @@ void Display::DrawHomeScreen(const SystemState& state, const char* timeText)
     std::memcpy(lastDisplayedTime, formattedTime, sizeof(lastDisplayedTime));
     lastRefreshTimeMs = drawStartMs;
     hasRenderedFrame = true;
+    lastFrameWasMenu = false;
 
 #if DISPLAY_REFRESH_DIAGNOSTICS
     Serial.printf(
@@ -189,6 +192,87 @@ void Display::DrawHomeScreen(const SystemState& state, const char* timeText)
 #endif
 }
 
+void Display::DrawMenu(
+    const SystemState& state,
+    const MenuViewModel& view,
+    const char* timeText)
+{
+    if (!initialized)
+    {
+        return;
+    }
+
+    char formattedTime[6];
+    FormatTimeText(timeText, formattedTime);
+
+    const unsigned long nowMs = millis();
+    if (hasRenderedFrame &&
+        lastFrameWasMenu &&
+        IsStateUnchanged(state) &&
+        std::strcmp(formattedTime, lastDisplayedTime) == 0 &&
+        IsMenuUnchanged(view))
+    {
+        return;
+    }
+
+    if (hasRenderedFrame &&
+        nowMs - lastRefreshTimeMs < MinimumRefreshIntervalMs)
+    {
+        return;
+    }
+
+    const unsigned long drawStartMs = nowMs;
+    const unsigned long drawStartUs = micros();
+
+    u8g2.clearBuffer();
+    DrawStatusBar(state, formattedTime);
+    DrawMenuContent(view);
+    u8g2.sendBuffer();
+
+    const unsigned long durationUs = micros() - drawStartUs;
+    if (durationUs > maximumRefreshDurationUs)
+    {
+        maximumRefreshDurationUs = durationUs;
+    }
+
+    lastDisplayedState = state;
+    std::memcpy(lastDisplayedTime, formattedTime, sizeof(lastDisplayedTime));
+    std::snprintf(
+        lastMenuTitle,
+        sizeof(lastMenuTitle),
+        "%s",
+        view.title != nullptr ? view.title : "");
+    lastMenuItemCount = view.itemCount > MenuViewModel::MaxItems
+                            ? MenuViewModel::MaxItems
+                            : view.itemCount;
+    for (uint8_t index = 0; index < lastMenuItemCount; ++index)
+    {
+        std::snprintf(
+            lastMenuItems[index],
+            sizeof(lastMenuItems[index]),
+            "%s",
+            view.items[index] != nullptr ? view.items[index] : "");
+    }
+    std::snprintf(
+        lastMenuMessage,
+        sizeof(lastMenuMessage),
+        "%s",
+        view.message != nullptr ? view.message : "");
+    lastMenuSelection = view.selectedIndex;
+    lastMenuScrollOffset = view.scrollOffset;
+    lastRefreshTimeMs = drawStartMs;
+    hasRenderedFrame = true;
+    lastFrameWasMenu = true;
+
+#if DISPLAY_REFRESH_DIAGNOSTICS
+    Serial.printf(
+        "OLED refresh: %lu us (max: %lu us); changed: MENU %s\n",
+        durationUs,
+        maximumRefreshDurationUs,
+        view.title != nullptr ? view.title : "");
+#endif
+}
+
 void Display::DrawStatusBar(const SystemState& state, const char* timeText)
 {
     u8g2.setFont(u8g2_font_5x7_tf);
@@ -223,6 +307,49 @@ void Display::DrawHeatingStatus(const SystemState& state)
     u8g2.drawStr(78, 61, GetStateText(state.pump2RelayRequested));
 }
 
+void Display::DrawMenuContent(const MenuViewModel& view)
+{
+    u8g2.setFont(u8g2_font_5x7_tf);
+    u8g2.drawStr(2, 24, view.title != nullptr ? view.title : "");
+    u8g2.drawHLine(0, 27, 128);
+
+    if (view.message != nullptr)
+    {
+        u8g2.drawStr(2, 45, view.message);
+        return;
+    }
+
+    u8g2.setFont(u8g2_font_6x10_tf);
+    const uint8_t itemCount = view.itemCount > MenuViewModel::MaxItems
+                                  ? MenuViewModel::MaxItems
+                                  : view.itemCount;
+
+    for (uint8_t row = 0; row < 3; ++row)
+    {
+        const uint8_t itemIndex = view.scrollOffset + row;
+        if (itemIndex >= itemCount)
+        {
+            break;
+        }
+
+        const uint8_t rowY = 29 + row * 11;
+        const char* label = view.items[itemIndex] != nullptr
+                                ? view.items[itemIndex]
+                                : "";
+        if (itemIndex == view.selectedIndex)
+        {
+            u8g2.drawBox(0, rowY, 128, 11);
+            u8g2.setDrawColor(0);
+            u8g2.drawStr(4, rowY + 9, label);
+            u8g2.setDrawColor(1);
+        }
+        else
+        {
+            u8g2.drawStr(4, rowY + 9, label);
+        }
+    }
+}
+
 void Display::DrawWifiIcon(bool connected)
 {
     u8g2.drawLine(WifiIconX, IconY + 3, WifiIconX + 6, IconY);
@@ -251,5 +378,45 @@ void Display::DrawSlaveIcon(bool connected)
     {
         u8g2.drawLine(SlaveIconX, IconY, SlaveIconX + 12, IconY + 12);
     }
+}
+
+bool Display::IsStateUnchanged(const SystemState& state) const
+{
+    return state.mode == lastDisplayedState.mode &&
+           state.demand1NP == lastDisplayedState.demand1NP &&
+           state.demand2NP == lastDisplayedState.demand2NP &&
+           state.boilerRelayRequested == lastDisplayedState.boilerRelayRequested &&
+           state.pump1RelayRequested == lastDisplayedState.pump1RelayRequested &&
+           state.pump2RelayRequested == lastDisplayedState.pump2RelayRequested &&
+           state.wifiConnected == lastDisplayedState.wifiConnected &&
+           state.slaveConnected == lastDisplayedState.slaveConnected;
+}
+
+bool Display::IsMenuUnchanged(const MenuViewModel& view) const
+{
+    const uint8_t itemCount = view.itemCount > MenuViewModel::MaxItems
+                                  ? MenuViewModel::MaxItems
+                                  : view.itemCount;
+    if (!lastFrameWasMenu ||
+        lastMenuItemCount != itemCount ||
+        lastMenuSelection != view.selectedIndex ||
+        lastMenuScrollOffset != view.scrollOffset ||
+        std::strcmp(lastMenuTitle, view.title != nullptr ? view.title : "") != 0 ||
+        std::strcmp(lastMenuMessage, view.message != nullptr ? view.message : "") != 0)
+    {
+        return false;
+    }
+
+    for (uint8_t index = 0; index < itemCount; ++index)
+    {
+        if (std::strcmp(
+                lastMenuItems[index],
+                view.items[index] != nullptr ? view.items[index] : "") != 0)
+        {
+            return false;
+        }
+    }
+
+    return true;
 }
 
