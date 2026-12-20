@@ -10,6 +10,7 @@
 #include "Display.h"
 #include "MenuController.h"
 #include "WiFiController.h"
+#include "TimeController.h"
 
 HeatingController heatingController;
 SystemState systemState;
@@ -18,6 +19,7 @@ Buttons buttons;
 Display display;
 MenuController menuController;
 WiFiController wifiController;
+TimeController timeController;
 Relay boilerRelay(Pins::BoilerRelay, Pins::BoilerRelayError);
 Relay pump1Relay(Pins::Pump1Relay, Pins::Pump1RelayError);
 Relay pump2Relay(Pins::Pump2Relay, Pins::Pump2RelayError);
@@ -112,6 +114,7 @@ void setup()
   menuController.Initialize();
   display.Initialize();
   wifiController.Initialize(systemConfig);
+  timeController.Initialize();
 }
 
 void loop()
@@ -123,6 +126,7 @@ void loop()
   UpdateLEDs();
   wifiController.Update();
   systemState.wifiConnected = wifiController.IsConnected();
+  timeController.Update(systemState.wifiConnected);
 
   buttons.Update();
 
@@ -151,9 +155,22 @@ void loop()
   if (now - lastDisplayUpdate >= DisplayRefreshIntervalMs)
   {
     lastDisplayUpdate = now;
+    char timeText[6] = "--:--";
+    uint8_t hours = 0;
+    uint8_t minutes = 0;
+    if (timeController.GetTime(hours, minutes))
+    {
+      timeText[0] = '0' + (hours / 10);
+      timeText[1] = '0' + (hours % 10);
+      timeText[2] = ':';
+      timeText[3] = '0' + (minutes / 10);
+      timeText[4] = '0' + (minutes % 10);
+      timeText[5] = '\0';
+    }
+
     if (menuController.IsHome())
     {
-      display.DrawHomeScreen(systemState);
+      display.DrawHomeScreen(systemState, timeText);
     }
     else
     {
@@ -161,7 +178,7 @@ void loop()
           menuController.GetViewModel(
               millis() / 1000UL,
               systemState);
-      display.DrawMenu(systemState, viewModel);
+      display.DrawMenu(systemState, viewModel, timeText);
     }
   }
 }
