@@ -93,6 +93,8 @@ void Display::DrawHomeScreen(const SystemState& state, const char* timeText)
         firstFrame || state.demand1NP != lastDisplayedState.demand1NP;
     const bool demand2NPChanged =
         firstFrame || state.demand2NP != lastDisplayedState.demand2NP;
+    const bool manualDemand1NPChanged =
+        firstFrame || state.manualDemand1NP != lastDisplayedState.manualDemand1NP;
     const bool boilerChanged =
         firstFrame || state.boilerRelayRequested != lastDisplayedState.boilerRelayRequested;
     const bool pump1Changed =
@@ -107,7 +109,8 @@ void Display::DrawHomeScreen(const SystemState& state, const char* timeText)
         firstFrame || std::strcmp(formattedTime, lastDisplayedTime) != 0;
     const bool displayedStateChanged =
         mode1NPChanged || mode2NPChanged || demand1NPChanged || demand2NPChanged ||
-        boilerChanged || pump1Changed || pump2Changed || wifiChanged || slaveChanged;
+        manualDemand1NPChanged || boilerChanged || pump1Changed || pump2Changed ||
+        wifiChanged || slaveChanged;
 
     if (hasRenderedFrame)
     {
@@ -168,6 +171,10 @@ void Display::DrawHomeScreen(const SystemState& state, const char* timeText)
         if (demand2NPChanged)
         {
             Serial.print(" demand2NP");
+        }
+        if (manualDemand1NPChanged)
+        {
+            Serial.print(" manualDemand1NP");
         }
         if (boilerChanged)
         {
@@ -326,8 +333,13 @@ void Display::DrawHeatingStatus(const SystemState& state)
 {
     u8g2.setFont(u8g2_font_6x10_tf);
 
+    const bool effectiveDemand1NP =
+        state.mode1NP == SystemMode::Manual
+            ? state.manualDemand1NP
+            : state.demand1NP;
+
     u8g2.drawStr(2, 25, "1NP");
-    u8g2.drawStr(78, 25, GetStateText(state.demand1NP));
+    u8g2.drawStr(78, 25, GetStateText(effectiveDemand1NP));
 
     u8g2.drawStr(2, 34, "2NP");
     u8g2.drawStr(78, 34, GetStateText(state.demand2NP));
@@ -347,6 +359,38 @@ void Display::DrawMenuContent(const MenuViewModel& view)
     u8g2.setFont(u8g2_font_5x7_tf);
     u8g2.drawStr(2, 24, view.title != nullptr ? view.title : "");
     u8g2.drawHLine(0, 27, 128);
+
+    if (view.oneNpDetails)
+    {
+        u8g2.setFont(u8g2_font_6x10_tf);
+
+        if (view.selectedIndex == 0)
+        {
+            u8g2.drawBox(0, 28, 128, 11);
+            u8g2.setDrawColor(0);
+            u8g2.drawStr(4, 37, view.modeLine);
+            u8g2.setDrawColor(1);
+        }
+        else
+        {
+            u8g2.drawStr(4, 37, view.modeLine);
+        }
+
+        u8g2.drawStr(4, 48, view.thermostatLine);
+
+        if (view.selectedIndex == 1)
+        {
+            u8g2.drawBox(0, 50, 128, 11);
+            u8g2.setDrawColor(0);
+            u8g2.drawStr(4, 59, view.demandLine);
+            u8g2.setDrawColor(1);
+        }
+        else
+        {
+            u8g2.drawStr(4, 59, view.demandLine);
+        }
+        return;
+    }
 
     if (view.message != nullptr)
     {
@@ -419,6 +463,7 @@ bool Display::IsStateUnchanged(const SystemState& state) const
 {
     return state.mode1NP == lastDisplayedState.mode1NP &&
            state.mode2NP == lastDisplayedState.mode2NP &&
+           state.manualDemand1NP == lastDisplayedState.manualDemand1NP &&
            state.demand1NP == lastDisplayedState.demand1NP &&
            state.demand2NP == lastDisplayedState.demand2NP &&
            state.boilerRelayRequested == lastDisplayedState.boilerRelayRequested &&
@@ -455,4 +500,3 @@ bool Display::IsMenuUnchanged(const MenuViewModel& view) const
 
     return true;
 }
-

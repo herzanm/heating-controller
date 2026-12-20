@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "Buttons.h"
+#include "models/SystemState.h"
 
 struct MenuViewModel
 {
@@ -14,15 +15,19 @@ struct MenuViewModel
     uint8_t selectedIndex;
     uint8_t scrollOffset;
     const char* message;
+    bool oneNpDetails = false;
+    char modeLine[24];
+    char thermostatLine[24];
+    char demandLine[24];
 };
 
 class MenuController
 {
 public:
     void Initialize();
-    bool HandleButton(Button button);
+    bool HandleButton(Button button, SystemState& state);
     bool IsHome() const;
-    MenuViewModel GetViewModel(unsigned long uptimeSeconds);
+    MenuViewModel GetViewModel(unsigned long uptimeSeconds, const SystemState& state);
 
 private:
     enum class Screen : uint8_t
@@ -30,7 +35,7 @@ private:
         Home,
         MainMenu,
         ManualControl,
-        OneNpDemand,
+        OneNpControl,
         TwoNpCircuits,
         Bedroom,
         Bathroom,

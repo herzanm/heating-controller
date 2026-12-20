@@ -1,6 +1,7 @@
 #include <Arduino.h>
 
 #include "config/Pins.h"
+#include "config/SystemConfig.h"
 #include "models/SystemState.h"
 #include "HeatingController.h"
 #include "Relay.h"
@@ -11,6 +12,7 @@
 
 HeatingController heatingController;
 SystemState systemState;
+SystemConfig systemConfig;
 Buttons buttons;
 Display display;
 MenuController menuController;
@@ -77,6 +79,23 @@ void UpdateLEDs()
   errorLED.TurnOff();
 }
 
+void ProcessManualModeTimeout()
+{
+  if (systemState.mode1NP != SystemMode::Manual)
+  {
+    return;
+  }
+
+  const uint32_t timeoutMs =
+      systemConfig.manualModeTimeoutSec * 1000UL;
+  if (static_cast<uint32_t>(millis() - systemState.manualStart1NP) >= timeoutMs)
+  {
+    systemState.mode1NP = SystemMode::Auto;
+    systemState.manualDemand1NP = false;
+    systemState.manualStart1NP = 0;
+  }
+}
+
 void setup()
 {
   InitializePins();
@@ -95,6 +114,7 @@ void setup()
 void loop()
 {
   ReadInputs();
+  ProcessManualModeTimeout();
   heatingController.UpdateState(systemState);
   UpdateOutputs();
   UpdateLEDs();
@@ -120,7 +140,7 @@ void loop()
     break;
   }
 
-  menuController.HandleButton(pressed);
+  menuController.HandleButton(pressed, systemState);
 
   const unsigned long now = millis();
   if (now - lastDisplayUpdate >= DisplayRefreshIntervalMs)
@@ -133,7 +153,9 @@ void loop()
     else
     {
       const MenuViewModel viewModel =
-          menuController.GetViewModel(millis() / 1000UL);
+          menuController.GetViewModel(
+              millis() / 1000UL,
+              systemState);
       display.DrawMenu(systemState, viewModel);
     }
   }

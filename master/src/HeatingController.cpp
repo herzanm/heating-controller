@@ -5,7 +5,12 @@
 
 void HeatingController::UpdateState(SystemState& state)
 {
-    state.pump1RelayRequested = state.demand1NP;
+    const bool effectiveDemand1NP =
+        state.mode1NP == SystemMode::Manual
+            ? state.manualDemand1NP
+            : state.demand1NP;
+
+    state.pump1RelayRequested = effectiveDemand1NP;
     state.pump2RelayRequested = state.demand2NP;
 
     state.boilerRelayRequested = state.pump1RelayRequested || state.pump2RelayRequested;

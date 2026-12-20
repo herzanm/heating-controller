@@ -1,6 +1,7 @@
 #include "MenuController.h"
 
 #include <cstdio>
+#include <Arduino.h>
 
 namespace
 {
@@ -16,7 +17,9 @@ void MenuController::Initialize()
     uptimeMessage[0] = '\0';
 }
 
-bool MenuController::HandleButton(Button button)
+bool MenuController::HandleButton(
+    Button button,
+    SystemState& state)
 {
     if (currentScreen == Screen::Home)
     {
@@ -54,6 +57,40 @@ bool MenuController::HandleButton(Button button)
 
     if (button == Button::Ok)
     {
+        if (currentScreen == Screen::OneNpControl)
+        {
+            if (selectedIndex == 0)
+            {
+                if (state.mode1NP == SystemMode::Auto)
+                {
+                    state.manualDemand1NP = state.demand1NP;
+                    state.mode1NP = SystemMode::Manual;
+                    state.manualStart1NP = millis();
+                }
+                else
+                {
+                    state.mode1NP = SystemMode::Auto;
+                    state.manualDemand1NP = false;
+                    state.manualStart1NP = 0;
+                }
+                return true;
+            }
+
+            if (selectedIndex == 1 &&
+                state.mode1NP == SystemMode::Manual)
+            {
+                const bool previousDemand = state.manualDemand1NP;
+                state.manualDemand1NP = !state.manualDemand1NP;
+                if (!previousDemand && state.manualDemand1NP)
+                {
+                    state.manualStart1NP = millis();
+                }
+                return true;
+            }
+
+            return false;
+        }
+
         return EnterScreen(definition.items[selectedIndex].target);
     }
 
@@ -65,7 +102,9 @@ bool MenuController::IsHome() const
     return currentScreen == Screen::Home;
 }
 
-MenuViewModel MenuController::GetViewModel(unsigned long uptimeSeconds)
+MenuViewModel MenuController::GetViewModel(
+    unsigned long uptimeSeconds,
+    const SystemState& state)
 {
     MenuViewModel view = {};
     const ScreenDefinition& definition = GetDefinition(currentScreen);
@@ -82,6 +121,39 @@ MenuViewModel MenuController::GetViewModel(unsigned long uptimeSeconds)
         view.items[index] = definition.items[index].label;
     }
 
+    if (currentScreen == Screen::OneNpControl)
+    {
+        view.oneNpDetails = true;
+        std::snprintf(
+            view.modeLine,
+            sizeof(view.modeLine),
+            "MODE: %s",
+            state.mode1NP == SystemMode::Manual ? "MANUAL" : "AUTO");
+        std::snprintf(
+            view.thermostatLine,
+            sizeof(view.thermostatLine),
+            "THERMOSTAT: %s",
+            state.demand1NP ? "ON" : "OFF");
+
+        const bool effectiveDemand =
+            state.mode1NP == SystemMode::Manual
+                ? state.manualDemand1NP
+                : state.demand1NP;
+        std::snprintf(
+            view.demandLine,
+            sizeof(view.demandLine),
+            state.mode1NP == SystemMode::Manual
+                ? "DEMAND: %s"
+                : "DEMAND: %s (AUTO)",
+            effectiveDemand ? "ON" : "OFF");
+
+        view.itemCount = 2;
+        view.items[0] = view.modeLine;
+        view.items[1] = state.mode1NP == SystemMode::Manual
+                            ? view.demandLine
+                            : "DEMAND: AUTO";
+    }
+
     view.message = GetMessage(uptimeSeconds);
     return view;
 }
@@ -94,7 +166,7 @@ const MenuController::ScreenDefinition& MenuController::GetDefinition(Screen scr
         {"ABOUT", Screen::About}
     };
     static const MenuItem manualItems[] = {
-        {"1NP DEMAND", Screen::OneNpDemand},
+        {"1NP CONTROL", Screen::OneNpControl},
         {"2NP CIRCUITS", Screen::TwoNpCircuits}
     };
     static const MenuItem circuitItems[] = {
@@ -118,7 +190,12 @@ const MenuController::ScreenDefinition& MenuController::GetDefinition(Screen scr
         "MAIN MENU", mainItems, sizeof(mainItems) / sizeof(mainItems[0])};
     static const ScreenDefinition manualDefinition = {
         "MANUAL CONTROL", manualItems, sizeof(manualItems) / sizeof(manualItems[0])};
-    static const ScreenDefinition oneNpDefinition = {"1NP DEMAND", nullptr, 0};
+    static const MenuItem oneNpItems[] = {
+        {"MODE", Screen::OneNpControl},
+        {"DEMAND", Screen::OneNpControl}
+    };
+    static const ScreenDefinition oneNpDefinition = {
+        "1NP CONTROL", oneNpItems, sizeof(oneNpItems) / sizeof(oneNpItems[0])};
     static const ScreenDefinition circuitsDefinition = {
         "2NP CIRCUITS", circuitItems, sizeof(circuitItems) / sizeof(circuitItems[0])};
     static const ScreenDefinition bedroomDefinition = {"BEDROOM", nullptr, 0};
@@ -143,7 +220,7 @@ const MenuController::ScreenDefinition& MenuController::GetDefinition(Screen scr
         return mainDefinition;
     case Screen::ManualControl:
         return manualDefinition;
-    case Screen::OneNpDemand:
+    case Screen::OneNpControl:
         return oneNpDefinition;
     case Screen::TwoNpCircuits:
         return circuitsDefinition;
@@ -230,7 +307,7 @@ const char* MenuController::GetMessage(unsigned long uptimeSeconds)
 {
     switch (currentScreen)
     {
-    case Screen::OneNpDemand:
+    case Screen::OneNpControl:
     case Screen::Bedroom:
     case Screen::Bathroom:
     case Screen::KidsRoom:

@@ -30,6 +30,8 @@ struct SystemState
     // System
     SystemMode mode1NP = SystemMode::Auto;
     SystemMode mode2NP = SystemMode::Auto;
+    bool manualDemand1NP = false;
+    uint32_t manualStart1NP = 0;
     bool wifiConnected = false;
 
     unsigned long uptimeSeconds = 0;
