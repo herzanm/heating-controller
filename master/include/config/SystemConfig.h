@@ -22,7 +22,7 @@ struct SystemConfig
     const char* WIFI_PASSWORD = Secrets::WIFI_PASSWORD;
 
     // Display
-    uint8_t displayBrightness = 255;
+    uint32_t menuInactivityTimeoutMs = 60000; // 60 seconds
 
     // Circuit names
     char circuit1Name[32] = "Loznice";

@@ -111,7 +111,7 @@ void setup()
   boilerOffLED.Initialize();
   errorLED.Initialize();
   buttons.Initialize();
-  menuController.Initialize();
+  menuController.Initialize(systemConfig.menuInactivityTimeoutMs);
   display.Initialize();
   wifiController.Initialize(systemConfig);
   timeController.Initialize();
@@ -152,6 +152,7 @@ void loop()
   menuController.HandleButton(pressed, systemState);
 
   const unsigned long now = millis();
+  menuController.Update(static_cast<uint32_t>(now));
   if (now - lastDisplayUpdate >= DisplayRefreshIntervalMs)
   {
     lastDisplayUpdate = now;

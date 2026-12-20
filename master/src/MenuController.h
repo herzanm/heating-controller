@@ -24,8 +24,9 @@ struct MenuViewModel
 class MenuController
 {
 public:
-    void Initialize();
+    void Initialize(uint32_t inactivityTimeoutMs = 60000);
     bool HandleButton(Button button, SystemState& state);
+    void Update(uint32_t now);
     bool IsHome() const;
     MenuViewModel GetViewModel(unsigned long uptimeSeconds, const SystemState& state);
 
@@ -78,6 +79,7 @@ private:
     bool GoBack();
     void UpdateScrollPosition();
     const char* GetMessage(unsigned long uptimeSeconds);
+    void ReturnToHome(uint32_t now);
 
     Screen currentScreen = Screen::Home;
     uint8_t selectedIndex = 0;
@@ -85,4 +87,6 @@ private:
     NavigationEntry navigationStack[MaxMenuDepth] = {};
     uint8_t navigationDepth = 0;
     char uptimeMessage[24] = {};
+    uint32_t inactivityTimeoutMs = 60000;
+    uint32_t lastInteractionMs = 0;
 };

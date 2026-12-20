@@ -8,19 +8,26 @@ namespace
 constexpr uint8_t MenuViewItemCapacity = MenuViewModel::MaxItems;
 }
 
-void MenuController::Initialize()
+void MenuController::Initialize(uint32_t inactivityTimeoutMs)
 {
     currentScreen = Screen::Home;
     selectedIndex = 0;
     scrollOffset = 0;
     navigationDepth = 0;
     uptimeMessage[0] = '\0';
+    this->inactivityTimeoutMs = inactivityTimeoutMs;
+    lastInteractionMs = millis();
 }
 
 bool MenuController::HandleButton(
     Button button,
     SystemState& state)
 {
+    if (button != Button::None)
+    {
+        lastInteractionMs = millis();
+    }
+
     if (currentScreen == Screen::Home)
     {
         return button == Button::Ok && EnterScreen(Screen::MainMenu);
@@ -100,6 +107,19 @@ bool MenuController::HandleButton(
 bool MenuController::IsHome() const
 {
     return currentScreen == Screen::Home;
+}
+
+void MenuController::Update(uint32_t now)
+{
+    if (currentScreen == Screen::Home)
+    {
+        return;
+    }
+
+    if (static_cast<uint32_t>(now - lastInteractionMs) >= inactivityTimeoutMs)
+    {
+        ReturnToHome(now);
+    }
 }
 
 MenuViewModel MenuController::GetViewModel(
@@ -282,6 +302,19 @@ bool MenuController::GoBack()
     selectedIndex = previous.selectedIndex;
     scrollOffset = previous.scrollOffset;
     return true;
+}
+
+void MenuController::ReturnToHome(uint32_t now)
+{
+    currentScreen = Screen::Home;
+    selectedIndex = 0;
+    scrollOffset = 0;
+    navigationDepth = 0;
+    for (uint8_t index = 0; index < MaxMenuDepth; ++index)
+    {
+        navigationStack[index] = {};
+    }
+    lastInteractionMs = now;
 }
 
 void MenuController::UpdateScrollPosition()
