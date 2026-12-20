@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include "Secrets.h"
 
 struct SystemConfig
 {
@@ -16,8 +17,9 @@ struct SystemConfig
     uint32_t manualModeTimeoutSec = 14400;   // 4 hours
 
     // Network
-    char wifiSSID[32] = "Kysel32";
-    char wifiPassword[64] = "";
+    const char* WIFI_SSID = Secrets::WIFI_SSID;
+
+    const char* WIFI_PASSWORD = Secrets::WIFI_PASSWORD;
 
     // Display
     uint8_t displayBrightness = 255;

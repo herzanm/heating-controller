@@ -3,3 +3,14 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+/include/config/Secrets.h
+# CLion
+.idea/
+**/.idea/
+
+# PlatformIO generated files
+**/.pio/
+**/compile_commands.json
+
+# Local credentials
+/master/include/config/Secrets.h

@@ -9,6 +9,7 @@
 #include "Buttons.h"
 #include "Display.h"
 #include "MenuController.h"
+#include "WiFiController.h"
 
 HeatingController heatingController;
 SystemState systemState;
@@ -16,6 +17,7 @@ SystemConfig systemConfig;
 Buttons buttons;
 Display display;
 MenuController menuController;
+WiFiController wifiController;
 Relay boilerRelay(Pins::BoilerRelay, Pins::BoilerRelayError);
 Relay pump1Relay(Pins::Pump1Relay, Pins::Pump1RelayError);
 Relay pump2Relay(Pins::Pump2Relay, Pins::Pump2RelayError);
@@ -109,6 +111,7 @@ void setup()
   buttons.Initialize();
   menuController.Initialize();
   display.Initialize();
+  wifiController.Initialize(systemConfig);
 }
 
 void loop()
@@ -118,6 +121,8 @@ void loop()
   heatingController.UpdateState(systemState);
   UpdateOutputs();
   UpdateLEDs();
+  wifiController.Update();
+  systemState.wifiConnected = wifiController.IsConnected();
 
   buttons.Update();
 
