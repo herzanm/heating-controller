@@ -44,8 +44,8 @@ Tasks:
 - [ ] Boiler control logic
 - [ ] Pump control logic
 - [ ] Demand signal monitoring
-- [ ] Manual mode logic
-- [ ] Manual mode timeout
+- [x] Manual mode logic
+- [x] Manual mode timeout
 - [ ] Fault detection
 - [ ] Runtime diagnostics
 - [ ] Boiler and pump fail-safe startup/shutdown logic

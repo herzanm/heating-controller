@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "Buttons.h"
+#include "ControlService.h"
 #include "models/SystemState.h"
 
 struct MenuViewModel
@@ -25,7 +26,11 @@ class MenuController
 {
 public:
     void Initialize(uint32_t inactivityTimeoutMs = 60000);
-    bool HandleButton(Button button, SystemState& state);
+    bool HandleButton(
+        Button button,
+        SystemState& state,
+        ControlService& controlService,
+        uint32_t now);
     void Update(uint32_t now);
     bool IsHome() const;
     MenuViewModel GetViewModel(unsigned long uptimeSeconds, const SystemState& state);

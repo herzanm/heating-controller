@@ -4,6 +4,7 @@
 #include "config/SystemConfig.h"
 #include "models/SystemState.h"
 #include "HeatingController.h"
+#include "ControlService.h"
 #include "Relay.h"
 #include "LED.h"
 #include "Buttons.h"
@@ -15,6 +16,7 @@
 HeatingController heatingController;
 SystemState systemState;
 SystemConfig systemConfig;
+ControlService controlService(systemConfig);
 Buttons buttons;
 Display display;
 MenuController menuController;
@@ -83,26 +85,10 @@ void UpdateLEDs()
   errorLED.TurnOff();
 }
 
-void ProcessManualModeTimeout()
-{
-  if (systemState.mode1NP != SystemMode::Manual)
-  {
-    return;
-  }
-
-  const uint32_t timeoutMs =
-      systemConfig.manualModeTimeoutSec * 1000UL;
-  if (static_cast<uint32_t>(millis() - systemState.manualStart1NP) >= timeoutMs)
-  {
-    systemState.mode1NP = SystemMode::Auto;
-    systemState.manualDemand1NP = false;
-    systemState.manualStart1NP = 0;
-  }
-}
-
 void setup()
 {
   InitializePins();
+  controlService.Initialize(systemState);
   Serial.begin(115200);
   boilerRelay.Initialize();
   pump1Relay.Initialize();
@@ -120,7 +106,8 @@ void setup()
 void loop()
 {
   ReadInputs();
-  ProcessManualModeTimeout();
+  const uint32_t controlNow = static_cast<uint32_t>(millis());
+  controlService.Update(systemState, controlNow);
   heatingController.UpdateState(systemState);
   UpdateOutputs();
   UpdateLEDs();
@@ -149,7 +136,11 @@ void loop()
     break;
   }
 
-  menuController.HandleButton(pressed, systemState);
+  menuController.HandleButton(
+      pressed,
+      systemState,
+      controlService,
+      static_cast<uint32_t>(millis()));
 
   const unsigned long now = millis();
   menuController.Update(static_cast<uint32_t>(now));

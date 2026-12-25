@@ -149,18 +149,20 @@ SystemMode mode1NP = SystemMode::Auto;
 SystemMode mode2NP = SystemMode::Auto;
 ```
 
-Both modes start in AUTO after every reboot. Manual mode is not implemented yet.
+Both modes start in AUTO after every reboot. The current MASTER implementation supports
+1NP MANUAL mode through `ControlService`; 2NP remains in AUTO.
 
 ## AUTO
 
 The corresponding physical thermostat demand controls the floor.
 
-## MANUAL (planned)
+## MANUAL
 
-The user will control that floor's demand independently of its thermostat. When
-entering MANUAL, the current physical demand will seed the manual demand state; the
-user can then turn that demand ON or OFF. Returning to AUTO restores physical
-thermostat control. These manual demand states and transitions are not implemented.
+The user controls 1NP demand independently of its thermostat. When entering MANUAL,
+`ControlService` copies the current physical demand into `manualDemand1NP`; the user can
+then turn that demand ON or OFF. Returning to AUTO clears the manual demand and restores
+physical thermostat control. The same service owns transition validation and timeout
+expiration so local and future remote interfaces can share control behavior.
 
 2NP manual control will be implemented later with SLAVE integration. Neither floor's
 mode may directly control the shared boiler or pump relays; HeatingController remains
@@ -170,13 +172,16 @@ responsible for deriving outputs.
 
 # Manual Mode Timeout
 
-Each floor will have an independent manual-mode timeout. The configured timeout is:
+The 1NP MANUAL mode timeout uses `SystemConfig::manualModeTimeoutSec`:
 
 ```cpp
 14400 seconds
 ```
 
-(4 hours). Timeout tracking and expiration behavior are not implemented yet.
+(4 hours). `ControlService` tracks elapsed time using the existing
+`SystemState::manualStart1NP` timestamp and wrap-safe unsigned `millis()` subtraction.
+Turning manual demand ON restarts the timeout; turning it OFF does not. Menu activity
+and physical thermostat changes do not affect it. 2NP timeout behavior is not implemented.
 
 ---
 

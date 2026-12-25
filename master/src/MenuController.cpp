@@ -21,7 +21,9 @@ void MenuController::Initialize(uint32_t inactivityTimeoutMs)
 
 bool MenuController::HandleButton(
     Button button,
-    SystemState& state)
+    SystemState& state,
+    ControlService& controlService,
+    uint32_t now)
 {
     if (button != Button::None)
     {
@@ -68,31 +70,20 @@ bool MenuController::HandleButton(
         {
             if (selectedIndex == 0)
             {
-                if (state.mode1NP == SystemMode::Auto)
-                {
-                    state.manualDemand1NP = state.demand1NP;
-                    state.mode1NP = SystemMode::Manual;
-                    state.manualStart1NP = millis();
-                }
-                else
-                {
-                    state.mode1NP = SystemMode::Auto;
-                    state.manualDemand1NP = false;
-                    state.manualStart1NP = 0;
-                }
-                return true;
+                const SystemMode requestedMode =
+                    state.mode1NP == SystemMode::Auto
+                        ? SystemMode::Manual
+                        : SystemMode::Auto;
+                return controlService.SetMode1NP(state, requestedMode, now);
             }
 
             if (selectedIndex == 1 &&
                 state.mode1NP == SystemMode::Manual)
             {
-                const bool previousDemand = state.manualDemand1NP;
-                state.manualDemand1NP = !state.manualDemand1NP;
-                if (!previousDemand && state.manualDemand1NP)
-                {
-                    state.manualStart1NP = millis();
-                }
-                return true;
+                return controlService.SetManualDemand1NP(
+                    state,
+                    !state.manualDemand1NP,
+                    now);
             }
 
             return false;
