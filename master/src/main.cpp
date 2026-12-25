@@ -5,6 +5,7 @@
 #include "models/SystemState.h"
 #include "HeatingController.h"
 #include "ControlService.h"
+#include "BlynkController.h"
 #include "Relay.h"
 #include "LED.h"
 #include "Buttons.h"
@@ -17,6 +18,7 @@ HeatingController heatingController;
 SystemState systemState;
 SystemConfig systemConfig;
 ControlService controlService(systemConfig);
+BlynkController blynkController(controlService, systemConfig);
 Buttons buttons;
 Display display;
 MenuController menuController;
@@ -101,6 +103,7 @@ void setup()
   display.Initialize();
   wifiController.Initialize(systemConfig);
   timeController.Initialize();
+  blynkController.Initialize();
 }
 
 void loop()
@@ -173,4 +176,8 @@ void loop()
       display.DrawMenu(systemState, viewModel, timeText);
     }
   }
+
+  blynkController.Update(
+      systemState,
+      static_cast<uint32_t>(millis()));
 }

@@ -42,7 +42,7 @@ Responsibilities:
 - monitor demand inputs
 - communicate with slave units
 - provide local GUI
-- provide future remote access
+- provide remote access through Blynk Cloud
 
 MASTER contains all business logic.
 
@@ -316,11 +316,15 @@ Reason:
 
 WiFi is used only for:
 
-- web interface
-- monitoring
-- remote control
+- Blynk Cloud monitoring and remote control
+- future web interface
 
 Heating operation must not depend on WiFi.
+
+`BlynkController` uses the connection managed by `WiFiController` and delegates
+remote 1NP commands to `ControlService`. Cloud state is not restored on connection;
+the MASTER publishes its current state instead. Loss of WiFi or Blynk Cloud must not
+change local heating behavior.
 
 System must continue operating when:
 
